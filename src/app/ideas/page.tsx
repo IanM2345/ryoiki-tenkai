@@ -16,6 +16,7 @@ import { useLiveTables } from '@/lib/realtime';
 import { PRIORITIES, PRIO_COLOR, PRIO_LABEL, type Priority } from '@/lib/tasks';
 import { fmtDate } from '@/lib/dates';
 import InkNotes from '@/components/ink/InkNotes';
+import IdeaBloom from './IdeaBloom';
 
 type IStatus = DbIdea['status'];
 const ORDER: IStatus[] = ['thinking', 'planning', 'doing', 'done'];
@@ -66,6 +67,9 @@ export default function IdeasPage() {
       .sort((a, b) => rank[a.priority] - rank[b.priority] || b.updated_at.localeCompare(a.updated_at));
     return ORDER.map(st => ({ st, items: list.filter(i => i.status === st) }));
   }, [ideas, q]);
+
+  // ideas matching the search, for dimming the rest of the flower (null = no search)
+  const match = useMemo(() => q ? new Set(ideas.filter(i => `${i.title} ${i.body} ${(i.tags ?? []).join(' ')}`.toLowerCase().includes(q)).map(i => i.id)) : null, [ideas, q]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm(f => ({ ...f, [k]: v }));
 
@@ -126,6 +130,8 @@ export default function IdeasPage() {
         {ideas.length > 3 && (
           <SearchBar value={search} onChange={setSearch} placeholder="Search ideas" className={s.search} />
         )}
+
+        {!loading && ideas.length > 0 && <IdeaBloom ideas={ideas} match={match} onOpen={openEdit} />}
 
         {!loading && ideas.length === 0 ? (
           <EmptyState

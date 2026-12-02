@@ -3,6 +3,69 @@
 @media (max-width: 767px) { .wrap { padding: 0 16px; } }
 .search { max-width: 420px; margin-bottom: 18px; }
 
+/* Light Bloom: the ideas as a glowing flower above the board (always on its own dark ground) */
+.bloom {
+  position: relative;
+  height: clamp(340px, 58vh, 560px);
+  margin-bottom: 18px;
+  overflow: hidden;
+  border: 1px solid var(--bd);
+  border-radius: var(--radius-lg);
+  background: #04060a;
+  box-shadow: var(--shadow);
+  color: #eef4f8;
+  touch-action: manipulation;
+}
+@media (max-width: 767px) { .bloom { height: clamp(280px, 44vh, 380px); } }
+.bloomCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bloomTip {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  max-width: 240px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in oklab, var(--c) 45%, transparent);
+  border-radius: 12px;
+  background: rgba(6, 8, 12, 0.92);
+  box-shadow: 0 0 22px -8px var(--c);
+  transform: translate(-50%, calc(-100% - 12px));
+  pointer-events: none;
+}
+.bloomTip b { font-size: 0.98rem; }
+.bloomTipMeta { font-size: 0.78rem; font-weight: 700; color: var(--c); }
+.bloomTipTags { font-size: 0.78rem; color: #a9b6c2; }
+.bloomTipTags:empty { display: none; }
+.bloomKey {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #c8d3dc;
+  pointer-events: none;
+}
+.bloomKey li { display: inline-flex; align-items: center; gap: 6px; }
+.bloomKey li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.bloomKey span { color: #6d7a87; }
+.bloomHint {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  font-size: 0.76rem;
+  color: #6d7a87;
+  pointer-events: none;
+}
+@media (hover: none) { .bloomHint { display: none; } }
+
 /* Board: 4 columns on wide screens, swipeable columns on small ones */
 .board {
   display: grid;

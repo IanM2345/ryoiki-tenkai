@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { Plus, Trash2, Palette, Cloud, CloudSun, History, Check } from 'lucide-react';
 import s from './mood.module.css';
 import YearInPixels from './YearInPixels';
+import { MoodSky } from './MoodSky';
 import {
   Btn, Lbl, Topbar, Modal, ModalTitle, Confirm, FInput, FArea, EmptyState, Toast, useToast,
 } from '@/components/ui';
@@ -382,7 +383,8 @@ function LogRow({ log, onDelete, showTime = true }: { log: MoodEntry; onDelete: 
 export default function MoodBubblePage() {
   const stageRef  = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const fieldRef  = useRef<BubbleField | null>(null);
+  const fieldRef  = useRef<BubbleField | MoodSky<MoodEntry> | null>(null);
+  const dragRef   = useRef(false);
   const seededRef = useRef(false);
 
   const [today, setToday]       = useState(localDateStr);
@@ -439,7 +441,8 @@ export default function MoodBubblePage() {
   useEffect(() => {
     const canvas = canvasRef.current, stage = stageRef.current;
     if (!canvas || !stage) return;
-    const field = new BubbleField(canvas, stage);
+    // the WebGL sky, or the plain canvas bubbles where WebGL isn't available
+    const field = MoodSky.create<MoodEntry>(canvas, stage) ?? new BubbleField(canvas, stage);
     fieldRef.current = field;
     return () => { field.destroy(); fieldRef.current = null; };
   }, []);
@@ -476,21 +479,30 @@ export default function MoodBubblePage() {
       below, log: hit.log,
     });
   };
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse') return;
+  const sky = () => (fieldRef.current instanceof MoodSky ? fieldRef.current : null);
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const p = locate(e);
+    // grabbing an orb: keep the pointer until it's let go, so it can be thrown
+    if (sky()?.pointerDown(p.x, p.y, e.pointerType === 'mouse')) { e.currentTarget.setPointerCapture(e.pointerId); dragRef.current = true; showTip(null, p.w); }
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = locate(e);
+    sky()?.pointerMove(p.x, p.y, e.pointerType === 'mouse');
+    if (e.pointerType !== 'mouse' || dragRef.current) return;
     const hit = fieldRef.current?.hitTest(p.x, p.y) ?? null;
     if (hit?.log.id === tipLog?.log.id && hit) return;
     showTip(hit, p.w);
   };
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse') return;
-    const p = locate(e);
+    const p = locate(e), dragged = sky()?.pointerUp(p.x, p.y) ?? false;
+    dragRef.current = false;
+    if (e.pointerType === 'mouse' || dragged) return;
     const hit = fieldRef.current?.hitTest(p.x, p.y) ?? null;
     showTip(hit && hit.log.id === tipLog?.log.id ? null : hit, p.w);
   };
   const onPointerLeave = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse') showTip(null, 0);
+    sky()?.pointerLeave();
+    if (e.pointerType === 'mouse' && !dragRef.current) showTip(null, 0);
   };
 
   // ── Mutations ──────────────────────────────────────────────
@@ -573,8 +585,10 @@ export default function MoodBubblePage() {
         <div
           ref={stageRef}
           className={s.stage}
+          onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
           onPointerLeave={onPointerLeave}
         >
           <canvas
