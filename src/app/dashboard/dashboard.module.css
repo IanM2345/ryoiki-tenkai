@@ -321,3 +321,23 @@
   .grid { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
+
+/* ─── Live sky behind the greeting ─────────────────────── */
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 190px;
+  padding: 30px 26px 22px;
+  overflow: hidden;
+  border: 1px solid var(--bd);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+@media (max-width: 767px) { .hero { min-height: 170px; padding: 22px 18px 18px; } }
+.hero > :not(.sky) { position: relative; z-index: 1; }
+.sky { position: absolute; inset: 0; z-index: 0; background: #0b1533; }
+.skyCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero .greeting { color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45); }
+.hero .greetIcon { color: #ffd27a; filter: drop-shadow(0 0 8px rgba(255, 210, 122, 0.6)); }
+.hero .date { color: rgba(255, 255, 255, 0.88); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+.hero .time { color: #fff; border-color: rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.18); }

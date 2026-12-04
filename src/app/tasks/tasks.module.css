@@ -110,3 +110,17 @@
 .skeletons { display: flex; flex-direction: column; gap: 8px; padding: 6px; }
 .skel { height: 52px; }
 .footer { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+/* ─── Today's ring ─────────────────────────────────────── */
+.day { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--bd); border-radius: var(--radius-lg); background: var(--card); }
+.ring { position: relative; flex: none; width: 72px; height: 72px; display: grid; place-items: center; }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ringTrack { fill: none; stroke: color-mix(in oklab, var(--tx) 10%, transparent); stroke-width: 7; }
+.ringArc { fill: none; stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease-out; filter: drop-shadow(0 0 4px color-mix(in oklab, var(--pu-l) 60%, transparent)); }
+.ringFull .ringArc { filter: drop-shadow(0 0 8px color-mix(in oklab, var(--or) 70%, transparent)); }
+.ringNum { position: relative; font-weight: 700; font-size: 0.95rem; font-variant-numeric: tabular-nums; color: var(--tx); }
+.dayText { display: grid; gap: 2px; min-width: 0; }
+.dayTitle { font-weight: 700; color: var(--tx); }
+.daySub { font-size: 0.88rem; color: var(--tx-m); }
+.sparks { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
+@media (prefers-reduced-motion: reduce) { .ringArc { transition: none; } }

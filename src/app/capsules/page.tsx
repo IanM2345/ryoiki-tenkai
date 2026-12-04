@@ -7,6 +7,7 @@ import {
 } from '@/components/ui';
 import { getCapsules, addCapsule, markCapsuleOpened, deleteCapsule, deleteDrawingsFor, type DbCapsule } from '@/lib/db';
 import InkNotes from '@/components/ink/InkNotes';
+import CapsuleShelf from './CapsuleShelf';
 import { ensureSession } from '@/lib/supabase';
 import { useLiveTables } from '@/lib/realtime';
 import { localDateStr, addDays, fmtDate, parseLocalDate } from '@/lib/dates';
@@ -145,6 +146,15 @@ export default function CapsulesPage() {
           />
         ) : (
           <>
+            {ready.length + sealed.length > 0 && (
+              <CapsuleShelf
+                letters={[...ready, ...sealed].slice(0, 8)}
+                today={today}
+                onOpen={l => { if (!unsealing) unseal(l); }}
+                label={l => (l.from_name ? `A letter from ${l.from_name}` : l.title)}
+              />
+            )}
+
             {ready.length > 0 && (
               <section className={s.section} aria-labelledby="ready-h">
                 <h2 id="ready-h" className={s.sectionTitle}><Sparkles size={16} strokeWidth={2} /> Ready to open</h2>

@@ -16,6 +16,7 @@ import {
   getPlaces, type DbPlace,
   getRatings, type DbRating,
   getSettings, saveSettings,
+  getMoodLogs,
 } from '@/lib/db';
 import { ensureSession } from '@/lib/supabase';
 import { useLiveTables } from '@/lib/realtime';
@@ -24,6 +25,7 @@ import { localDateStr, fmtDate, relDay } from '@/lib/dates';
 import BirthdayCard from '@/components/ui/BirthdayCard';
 import { UpcomingBirthdaysCard, BirthdayReminder } from '@/components/souls/UpcomingBirthdays';
 import StoredImage from '@/components/ui/StoredImage';
+import DaySky from './DaySky';
 
 const LIBRARY_COLOR: Record<DbLibraryEntry['type'], string> = {
   link: 'var(--pu-l)', media: 'var(--or)', place: 'var(--or-l)', note: 'var(--tx-s)', idea: 'var(--pu-g)',
@@ -57,6 +59,7 @@ export default function DashboardPage() {
   const [places, setPlaces]     = useState<DbPlace[]>([]);
   const [ratings, setRatings]   = useState<DbRating[]>([]);
   const [loading, setLoading]   = useState(true);
+  const [moodCols, setMoodCols] = useState<string[]>([]);   // today's moods, strongest first, for the sky
   const [newText, setNewText]   = useState('');
   const [randIdx, setRandIdx]   = useState(0);
   const [showBirthday, setShowBirthday] = useState(false);
@@ -69,6 +72,9 @@ export default function DashboardPage() {
         const results = await Promise.allSettled([
           getTasks(), getJournalEntries(), getLibrary(), getSouls(), getPlaces(), getRatings(), getSettings(),
         ]);
+        getMoodLogs(localDateStr())
+          .then(logs => setMoodCols([...logs].sort((a, b) => b.intensity - a.intensity).map(l => l.feeling_color)))
+          .catch(() => {});
         const [t, j, l, so, pl, ra, st] = results;
         if (t.status === 'fulfilled')  setTasks(t.value);
         if (j.status === 'fulfilled')  setJournal(j.value);
@@ -84,7 +90,7 @@ export default function DashboardPage() {
   }, [show]);
 
   useEffect(() => { reload(); }, [reload]);
-  useLiveTables(['tasks', 'journal_entries', 'library', 'souls', 'places', 'ratings', 'user_settings'], reload);
+  useLiveTables(['tasks', 'journal_entries', 'library', 'souls', 'places', 'ratings', 'user_settings', 'mood_logs'], reload);
 
   const today = localDateStr(now ?? undefined);
   const { overdue, dueToday, doneToday } = useMemo(() => {
@@ -146,6 +152,7 @@ export default function DashboardPage() {
     <div className={s.page}>
       {/* Hero */}
       <header className={s.hero}>
+        <DaySky moods={moodCols} />
         <div className={s.heroText}>
           <h1 className={s.greeting}>
             {greet ? <><greet.Icon className={s.greetIcon} size={30} strokeWidth={1.75} aria-hidden />{greet.text}</> : ' '}

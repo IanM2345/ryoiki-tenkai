@@ -98,3 +98,32 @@
   background: color-mix(in oklab, var(--pu-l) 14%, transparent);
   color: var(--pu-l);
 }
+
+/* ─── Constellation of her people (always on its own night sky) ─── */
+.sky {
+  position: relative;
+  height: clamp(340px, 54vh, 520px);
+  margin-bottom: 20px;
+  overflow: hidden;
+  border: 1px solid var(--bd);
+  border-radius: var(--radius-lg);
+  background: #030f15;
+  box-shadow: var(--shadow);
+  color: #e6f4f7;
+  touch-action: pan-y;
+  user-select: none;
+}
+.skyCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.skyTip {
+  position: absolute; left: var(--x); top: var(--y); z-index: 2;
+  display: grid; gap: 2px; max-width: 260px; padding: 7px 12px;
+  border: 1px solid #17414f; border-radius: 12px; background: rgba(4, 16, 22, 0.92);
+  transform: translate(-50%, calc(-100% - 10px)); pointer-events: none;
+}
+.skyTip b { font-size: 0.95rem; }
+.skyTip span { font-size: 0.8rem; color: #a7c2ca; }
+.skyKey { position: absolute; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 0.76rem; font-weight: 700; color: #a7c2ca; pointer-events: none; }
+.skyKey li { display: inline-flex; align-items: center; gap: 6px; }
+.skyKey li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.skyHint { position: absolute; right: 12px; bottom: 10px; font-size: 0.76rem; color: #6f8f99; pointer-events: none; }
+@media (hover: none) { .skyHint { display: none; } }

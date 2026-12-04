@@ -815,6 +815,23 @@ export async function setSoulLinks(
   }
 }
 
+/** One tie between a person and something of hers, for the Souls constellation. */
+export interface SoulTie { soul_id: string; kind: DbSoulLink['table_name'] | 'journal'; item_id: string; title: string | null }
+
+/** Every tie between her people and her things (linked items and journal @mentions), read only. */
+export async function getSoulTies(): Promise<SoulTie[]> {
+  const [links, mentions] = await Promise.all([
+    supabase.from('soul_links').select('soul_id, table_name, item_id, item_title'),
+    supabase.from('journal_entry_souls').select('soul_id, journal_entry_id'),
+  ]);
+  const a = (unwrap(links.data, links.error) ?? []) as { soul_id: string; table_name: DbSoulLink['table_name']; item_id: string; item_title: string }[];
+  const b = (mentions.error ? [] : mentions.data ?? []) as { soul_id: string; journal_entry_id: string }[];
+  return [
+    ...a.map(l => ({ soul_id: l.soul_id, kind: l.table_name, item_id: l.item_id, title: l.item_title })),
+    ...b.map(m => ({ soul_id: m.soul_id, kind: 'journal' as const, item_id: m.journal_entry_id, title: null })),
+  ];
+}
+
 /** Remove every soul link that points at an item (call when the item is deleted). */
 export async function deleteSoulLinksForItem(tableName: DbSoulLink['table_name'], itemId: string): Promise<void> {
   const { error } = await supabase.from('soul_links').delete().eq('table_name', tableName).eq('item_id', itemId);

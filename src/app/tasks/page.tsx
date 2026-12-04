@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Plus, ListChecks, PartyPopper, CalendarDays, Sparkles, Eraser } from 'lucide-react';
 import s from './tasks.module.css';
 import {
@@ -17,6 +17,7 @@ import {
 } from '@/lib/tasks';
 import { localDateStr } from '@/lib/dates';
 import InkNotes from '@/components/ink/InkNotes';
+import DayRing, { type DayRingHandle } from './DayRing';
 
 type TabKey = 'today' | 'upcoming' | 'overdue' | 'done' | 'all';
 
@@ -65,6 +66,8 @@ export default function TasksPage() {
   const [delId, setDelId]           = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [toast, show] = useToast();
+  const ringRef = useRef<DayRingHandle | null>(null);
+  const lastPress = useRef<{ x: number; y: number } | null>(null);   // where she last clicked in the list, for the sparks
 
   const reload = useCallback(async () => {
       try {
@@ -91,6 +94,12 @@ export default function TasksPage() {
       all:      [...open, ...tasks.filter(t => t.done).sort(sortDone)],
     } satisfies Record<TabKey, Task[]>;
   }, [tasks, today]);
+
+  // today's ring: what's due today or overdue, plus what she's finished today
+  const day = useMemo(() => {
+    const doneToday = tasks.filter(t => t.done && t.done_at === today).length;
+    return { done: doneToday, total: doneToday + buckets.today.length + buckets.overdue.length };
+  }, [tasks, today, buckets]);
 
   const q = search.trim().toLowerCase();
   const visible = buckets[tab].filter(t =>
@@ -131,6 +140,13 @@ export default function TasksPage() {
     const before = tasks.find(t => t.id === id);
     if (!before) return;
     const updates = { done: !before.done, done_at: !before.done ? today : null };
+    // sparks: into the ring when ticked, back out when unticked (only for tasks that count towards today)
+    if (!before.done || before.done_at === today) {
+      const el = document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-task-list]') ? document.activeElement.getBoundingClientRect() : null;
+      const from = lastPress.current ?? (el ? { x: el.left + 12, y: el.top + el.height / 2 } : null);
+      if (from) ringRef.current?.fly(from, PRIO_COLOR[before.priority], before.done);
+    }
+    lastPress.current = null;
     setTasks(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
     try { await updateTask(id, updates); }
     catch { setTasks(prev => prev.map(t => t.id === id ? before : t)); show('Could not update that task.', 'var(--red)'); }
@@ -188,6 +204,8 @@ export default function TasksPage() {
       <Topbar title="Tasks" sub={sub} maxWidth={820} />
 
       <div className={s.wrap}>
+        {!loading && <DayRing ref={ringRef} done={day.done} total={day.total} />}
+
         {/* Add */}
         <form className={s.addCard} onSubmit={e => { e.preventDefault(); handleAdd(); }}>
           <div className={s.addTop}>
@@ -229,7 +247,7 @@ export default function TasksPage() {
         </div>
 
         {/* List */}
-        <section className={s.list} aria-live="polite">
+        <section className={s.list} aria-live="polite" data-task-list onPointerDownCapture={e => { lastPress.current = { x: e.clientX, y: e.clientY }; }}>
           {loading ? (
             <div className={s.skeletons}>
               {[0, 1, 2, 3].map(i => <div key={i} className={`skeleton ${s.skel}`} />)}

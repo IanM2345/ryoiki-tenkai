@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Plus, Lightbulb, ArrowRight, RotateCcw, Trash2, Brain, ClipboardList, Hammer, PartyPopper } from 'lucide-react';
+import { Plus, Lightbulb, Flower2, Sparkles, ArrowRight, RotateCcw, Trash2, Brain, ClipboardList, Hammer, PartyPopper } from 'lucide-react';
 import s from './ideas.module.css';
 import {
   Btn, Lbl, Tag, Topbar, Modal, ModalTitle, ModalFooter, Confirm, FInput, FArea, TagInput,
@@ -17,6 +17,7 @@ import { PRIORITIES, PRIO_COLOR, PRIO_LABEL, type Priority } from '@/lib/tasks';
 import { fmtDate } from '@/lib/dates';
 import InkNotes from '@/components/ink/InkNotes';
 import IdeaBloom from './IdeaBloom';
+import IdeaGalaxy, { galaxySupported } from './IdeaGalaxy';
 
 type IStatus = DbIdea['status'];
 const ORDER: IStatus[] = ['thinking', 'planning', 'doing', 'done'];
@@ -67,6 +68,15 @@ export default function IdeasPage() {
       .sort((a, b) => rank[a.priority] - rank[b.priority] || b.updated_at.localeCompare(a.updated_at));
     return ORDER.map(st => ({ st, items: list.filter(i => i.status === st) }));
   }, [ideas, q]);
+
+  // the picture above the board: the Light Bloom or the Idea Galaxy (remembered in this browser)
+  const [view, setView] = useState<'bloom' | 'galaxy'>('bloom');
+  const [canGalaxy, setCanGalaxy] = useState(false);
+  useEffect(() => {
+    const ok = galaxySupported(); setCanGalaxy(ok);
+    try { if (ok && localStorage.getItem('ideas-view') === 'galaxy') setView('galaxy'); } catch { /* storage blocked */ }
+  }, []);
+  const pickView = (v: 'bloom' | 'galaxy') => { setView(v); try { localStorage.setItem('ideas-view', v); } catch { /* storage blocked */ } };
 
   // ideas matching the search, for dimming the rest of the flower (null = no search)
   const match = useMemo(() => q ? new Set(ideas.filter(i => `${i.title} ${i.body} ${(i.tags ?? []).join(' ')}`.toLowerCase().includes(q)).map(i => i.id)) : null, [ideas, q]);
@@ -131,7 +141,23 @@ export default function IdeasPage() {
           <SearchBar value={search} onChange={setSearch} placeholder="Search ideas" className={s.search} />
         )}
 
-        {!loading && ideas.length > 0 && <IdeaBloom ideas={ideas} match={match} onOpen={openEdit} />}
+        {!loading && ideas.length > 0 && (
+          <>
+            {canGalaxy && (
+              <div className={s.viewToggle} role="radiogroup" aria-label="Picture of your ideas">
+                <button type="button" role="radio" aria-checked={view === 'bloom'} className={`${s.viewBtn} ${view === 'bloom' ? s.viewOn : ''}`} onClick={() => pickView('bloom')}>
+                  <Flower2 size={15} strokeWidth={2} /> Bloom
+                </button>
+                <button type="button" role="radio" aria-checked={view === 'galaxy'} className={`${s.viewBtn} ${view === 'galaxy' ? s.viewOn : ''}`} onClick={() => pickView('galaxy')}>
+                  <Sparkles size={15} strokeWidth={2} /> Galaxy
+                </button>
+              </div>
+            )}
+            {view === 'galaxy' && canGalaxy
+              ? <IdeaGalaxy ideas={ideas} match={match} onOpen={openEdit} onMove={moveTo} onUnsupported={() => { setCanGalaxy(false); setView('bloom'); }} />
+              : <IdeaBloom ideas={ideas} match={match} onOpen={openEdit} />}
+          </>
+        )}
 
         {!loading && ideas.length === 0 ? (
           <EmptyState

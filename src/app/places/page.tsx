@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Plus, MapPin, List, Map as MapIcon, Navigation, Pencil, Trash2, Footprints, CalendarDays, MapPinOff, Bookmark, Check, LocateFixed, Loader2, Route as RouteIcon } from 'lucide-react';
+import { Plus, MapPin, List, Map as MapIcon, Navigation, Pencil, Trash2, Footprints, CalendarDays, MapPinOff, Bookmark, Check, LocateFixed, Loader2, Route as RouteIcon, Globe as GlobeIcon } from 'lucide-react';
 import s from './places.module.css';
 import {
   Btn, Lbl, Tag, Stars, TagInput, SearchBar, Topbar, Modal, ModalTitle, ModalFooter, Confirm,
@@ -22,6 +22,7 @@ import { geocodeAddress, directionsUrl, detectLocation } from '@/lib/geocode';
 import { fmtDate, localDateStr } from '@/lib/dates';
 import { mapboxToken } from '@/lib/routing';
 import InkNotes from '@/components/ink/InkNotes';
+import PlacesGlobe from './PlacesGlobe';
 
 // 3D Mapbox globe when the site has a Mapbox token; the flat map otherwise.
 const MapView = dynamic(() => (mapboxToken() ? import('./PlacesMap3D') : import('./MapView')), {
@@ -56,7 +57,7 @@ export default function PlacesPage() {
   const [places, setPlaces]   = useState<DbPlace[]>([]);
   const [souls, setSouls]     = useState<DbSoul[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView]       = useState<'list' | 'map'>('list');
+  const [view, setView]       = useState<'list' | 'map' | 'globe'>('list');
   const [tab, setTab]         = useState<'been' | 'wishlist'>('been');
   const [search, setSearch]   = useState('');
   const [selected, setSelected] = useState<DbPlace | null>(null);
@@ -213,6 +214,7 @@ export default function PlacesPage() {
             <div className={s.viewSwitch} role="tablist" aria-label="View">
               <button type="button" role="tab" aria-selected={view === 'list'} className={view === 'list' ? s.viewOn : ''} onClick={() => setView('list')}><List size={16} /> List</button>
               <button type="button" role="tab" aria-selected={view === 'map'} className={view === 'map' ? s.viewOn : ''} onClick={() => setView('map')}><MapIcon size={16} /> Map</button>
+              <button type="button" role="tab" aria-selected={view === 'globe'} className={view === 'globe' ? s.viewOn : ''} onClick={() => setView('globe')}><GlobeIcon size={16} /> Globe</button>
             </div>
           </div>
         )}
@@ -232,9 +234,11 @@ export default function PlacesPage() {
           <div className={s.grid}>{[0, 1, 2].map(i => <div key={i} className={`skeleton ${s.skel}`} />)}</div>
         ) : places.length === 0 ? (
           <EmptyState icon={<MapPin size={26} />} msg="No places yet. Add the first spot you want to remember." action={<Btn sm onClick={openAdd}><Plus size={15} /> Add a place</Btn>} />
-        ) : view === 'map' ? (
+        ) : view !== 'list' ? (
           <>
-            <MapView places={filtered} selected={selected} onSelect={setSelected} />
+            {view === 'globe'
+              ? <PlacesGlobe places={filtered} selected={selected} onSelect={setSelected} />
+              : <MapView places={filtered} selected={selected} onSelect={setSelected} />}
             {selected && (
               <div className={s.detail}>
                 {selected.image_url && <StoredImage src={selected.image_url} alt="" className={s.detailImg} />}

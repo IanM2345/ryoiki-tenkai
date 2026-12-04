@@ -7,13 +7,15 @@ import s from './souls.module.css';
 import { Btn, SearchBar, Topbar, Modal, Confirm, EmptyState, Toast, useToast } from '@/components/ui';
 import SoulAvatar from '@/components/souls/SoulAvatar';
 import SoulForm from '@/components/souls/SoulForm';
-import { getSouls, deleteSoul, type DbSoul } from '@/lib/db';
+import { getSouls, deleteSoul, getSoulTies, type DbSoul, type SoulTie } from '@/lib/db';
+import SoulsConstellation from './SoulsConstellation';
 import { ensureSession } from '@/lib/supabase';
 import { useLiveTables } from '@/lib/realtime';
 import { deleteImage, preloadSignedUrls } from '@/lib/upload';
 
 export default function SoulsPage() {
   const [souls, setSouls]     = useState<DbSoul[]>([]);
+  const [ties, setTies]       = useState<SoulTie[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch]   = useState('');
   const [editing, setEditing] = useState<DbSoul | 'new' | null>(null);
@@ -23,9 +25,10 @@ export default function SoulsPage() {
   const reload = useCallback(async () => {
       try {
         if (!(await ensureSession())) return;
-        const data = await getSouls();
+        const [data, tieData] = await Promise.all([getSouls(), getSoulTies().catch(() => [] as SoulTie[])]);
         await preloadSignedUrls(data.map(x => x.image_url)).catch(() => {});
         setSouls(data);
+        setTies(tieData);
       } catch {
         show('Could not load your people.', 'var(--red)');
       } finally {
@@ -34,7 +37,7 @@ export default function SoulsPage() {
   }, [show]);
 
   useEffect(() => { reload(); }, [reload]);
-  useLiveTables(['souls', 'soul_media'], reload);
+  useLiveTables(['souls', 'soul_media', 'soul_links'], reload);
 
   const q = search.trim().toLowerCase();
   const filtered = useMemo(() => souls
@@ -60,6 +63,8 @@ export default function SoulsPage() {
       />
 
       <div className={s.wrap}>
+        {!loading && souls.length > 0 && <SoulsConstellation souls={souls} ties={ties} />}
+
         {souls.length > 6 && <SearchBar value={search} onChange={setSearch} placeholder="Find someone" className={s.search} />}
 
         {loading ? (
