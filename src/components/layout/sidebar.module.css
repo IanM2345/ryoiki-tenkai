@@ -272,3 +272,19 @@
 }
 .newsBtn:hover { background: color-mix(in oklab, var(--or) 12%, transparent); }
 .sidebarClosed .newsBtn { justify-content: center; margin: 1px 8px; padding: 0; width: calc(100% - 16px); }
+
+/* the shortcut beside Search */
+.navKbd {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  color: var(--tx-m);
+  font-family: var(--font);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.sidebarClosed .navKbd { display: none; }
+@media (hover: none) { .navKbd { display: none; } }

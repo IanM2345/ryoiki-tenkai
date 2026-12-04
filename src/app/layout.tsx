@@ -10,6 +10,7 @@ import SessionRestore from '@/components/SessionRestore';
 import ServiceWorker from '@/components/ServiceWorker';
 import WhatsNew from '@/components/WhatsNew';
 import SidePanel from '@/components/panel/SidePanel';
+import QuickSearch from '@/components/search/QuickSearch';
 import { Analytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <SidePanel />
+        <QuickSearch />
         <Analytics/>
       </body>
     </html>

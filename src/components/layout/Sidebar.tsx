@@ -3,45 +3,10 @@ import { supabase } from '@/lib/supabase';
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  House, LibraryBig, NotebookPen, ListChecks, Lightbulb, ListVideo, MapPin, Route, GraduationCap, Footprints, Brush, Shirt,
-  Search, Star, Cloudy, Gamepad2, Palette, Users, Images, Hourglass, HardDriveDownload, ChartColumn, KeyRound,
-  LogOut, Sparkles, type LucideIcon,
-} from 'lucide-react';
+import { LogOut, Sparkles } from 'lucide-react';
 import s from './sidebar.module.css';
-
-interface NavItem { icon: LucideIcon; label: string; href: string; count?: number; }
-
-const SPACES: NavItem[] = [
-  { icon: House,       label: 'Dashboard', href: '/dashboard' },
-  { icon: LibraryBig,  label: 'Library',   href: '/library'   },
-  { icon: NotebookPen, label: 'Journal',   href: '/journal'   },
-  { icon: ListChecks,  label: 'Tasks',     href: '/tasks'     },
-  { icon: Lightbulb,   label: 'Ideas',     href: '/ideas'     },
-  { icon: ListVideo,   label: 'Queue',     href: '/queue'     },
-  { icon: MapPin,      label: 'Places',    href: '/places'    },
-  { icon: Route,       label: 'Routes',    href: '/routes'    },
-  { icon: GraduationCap, label: 'Learn',   href: '/learn'     },
-  { icon: Footprints,  label: 'On the Go', href: '/go'      },
-  { icon: Brush,       label: 'Sketchbook', href: '/draw'    },
-  { icon: Shirt,       label: 'Wardrobe',  href: '/wardrobe' },
-];
-const TOOLS: NavItem[] = [
-  { icon: Search,   label: 'Search',      href: '/search'  },
-  { icon: Star,     label: 'Ratings',     href: '/ratings' },
-  { icon: Cloudy,   label: 'Mood Bubble', href: '/mood'    },
-  { icon: Gamepad2, label: 'Arcade',      href: '/games'   },
-];
-const YOU: NavItem[] = [
-  { icon: Palette,     label: 'Theme',    href: '/theme'          },
-  { icon: Users,       label: 'Souls',    href: '/souls'          },
-  { icon: Images,      label: 'Gallery',  href: '/gallery'        },
-  { icon: Hourglass,   label: 'Time capsule', href: '/capsules'   },
-  { icon: ChartColumn, label: 'Stats',    href: '/stats'          },
-  { icon: HardDriveDownload, label: 'App & backup', href: '/settings' },
-  { icon: KeyRound,    label: 'Password', href: '/reset-password' },
-  { icon: Sparkles,    label: "What's new", href: '/updates'     },
-];
+import { openQuickSearch } from '@/lib/quickSearch';
+import { SPACES, TOOLS, YOU, type NavItem } from './navItems';
 
 function isDesktop() {
   return typeof window !== 'undefined' && window.innerWidth >= 1024;
@@ -137,11 +102,16 @@ export default function Sidebar() {
       title={label}
       aria-current={isActive(href) ? 'page' : undefined}
       className={`${s.navItem} ${isActive(href) ? s.navItemActive : ''}`}
-      onClick={() => { if (isMobile()) close(); }}
+      onClick={e => {
+        // Search opens the quick search over the current page (a new tab still gets the full Search page)
+        if (href === '/search' && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); openQuickSearch(); }
+        if (isMobile()) close();
+      }}
     >
       <span className={s.navIcon}><Icon size={18} strokeWidth={1.75} aria-hidden /></span>
       <span className={s.navLabel}>{label}</span>
       {!!count && count > 0 && <span className={s.navCount}>{count}</span>}
+      {href === '/search' && <kbd className={s.navKbd} aria-hidden>Ctrl K</kbd>}
     </Link>
   );
 
